@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGIS Evakuasi Longsor Kulon Progo</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <button class="icon-btn mobile-menu" id="mobileMenuBtn" title="Buka panel">☰</button>
+      <div class="brand">
+        <div class="brand-mark">SIG</div>
+        <div class="brand-text">
+          <h1>WebGIS Evakuasi Tanah Longsor</h1>
+          <p>Koridor Girimulyo – Samigaluh – Kalibawang, Kulon Progo</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="status-pill"><i></i> Prototype Pro</span>
+        <button class="btn btn-light" id="resetMapBtn">Reset Peta</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <aside class="sidebar" id="sidebar">
+        <section class="panel hero-panel">
+          <span class="eyebrow">Mitigasi Berbasis Geodesign</span>
+          <h2>Analisis Jalur Evakuasi & Titik Kumpul</h2>
+          <p>
+            Template ini dibuat untuk menampilkan zona kerawanan longsor, elemen terdampak,
+            titik kumpul, laporan simulasi, dan rute evakuasi secara interaktif.
+          </p>
+          <div class="mini-stats">
+            <div><strong>3</strong><span>Kapanewon</span></div>
+            <div><strong id="hazardCount">0</strong><span>Fitur rawan</span></div>
+            <div><strong>3</strong><span>Titik kumpul</span></div>
+            <div><strong>2</strong><span>Rute demo</span></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Aksi Cepat</h3>
+            <span>operasional</span>
+          </div>
+          <div class="btn-grid two">
+            <button class="btn btn-primary" id="locateBtn">Lokasi Saya</button>
+            <button class="btn btn-soft" id="nearestShelterBtn">Titik Terdekat</button>
+            <button class="btn btn-warning" id="emergencyBtn">Mode Darurat</button>
+            <button class="btn btn-soft" id="copyCoordBtn">Salin Koordinat</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Pencarian Lokasi</h3>
+            <span>cepat</span>
+          </div>
+          <div class="search-row">
+            <input type="text" id="searchInput" placeholder="Cari Girimulyo, Samigaluh, Kalibawang..." />
+            <button class="btn btn-primary" id="searchBtn">Cari</button>
+          </div>
+          <select id="focusSelect" class="select-full">
+            <option value="all">Tampilkan seluruh koridor</option>
+            <option value="samigaluh">Fokus Samigaluh</option>
+            <option value="girimulyo">Fokus Girimulyo</option>
+            <option value="kalibawang">Fokus Kalibawang</option>
+          </select>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Panel Layer</h3>
+            <span>aktif/nonaktif</span>
+          </div>
+          <div class="layer-list">
+            <label><span><input type="checkbox" id="layerBoundary" checked /> Batas Koridor</span><i class="sym boundary"></i></label>
+            <label><span><input type="checkbox" id="layerHazard" checked /> Zona Kerawanan Longsor</span><i class="sym hazard"></i></label>
+            <label><span><input type="checkbox" id="layerSettlement" checked /> Permukiman Terdampak</span><i class="sym settlement"></i></label>
+            <label><span><input type="checkbox" id="layerFacility" checked /> Fasilitas Umum</span><i class="sym facility"></i></label>
+            <label><span><input type="checkbox" id="layerShelter" checked /> Titik Kumpul</span><i class="sym shelter"></i></label>
+            <label><span><input type="checkbox" id="layerRoute" checked /> Jalur Evakuasi</span><i class="sym route"></i></label>
+            <label><span><input type="checkbox" id="layerReport" checked /> Laporan Warga</span><i class="sym report"></i></label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Rute Evakuasi Cepat</h3>
+            <span>simulasi</span>
+          </div>
+          <div class="form-stack">
+            <select id="routeOrigin">
+              <option value="map">Asal: tengah peta</option>
+              <option value="user">Asal: lokasi saya</option>
+              <option value="samigaluh">Asal: Permukiman Samigaluh</option>
+              <option value="girimulyo">Asal: Permukiman Girimulyo</option>
+              <option value="kalibawang">Asal: Permukiman Kalibawang</option>
+            </select>
+            <select id="routeDestination">
+              <option value="nearest">Tujuan: titik kumpul terdekat</option>
+              <option value="samigaluh">Titik Kumpul Samigaluh</option>
+              <option value="girimulyo">Titik Kumpul Girimulyo</option>
+              <option value="kalibawang">Titik Kumpul Kalibawang</option>
+            </select>
+            <div class="btn-grid two">
+              <button class="btn btn-primary" id="buildRouteBtn">Buat Rute</button>
+              <button class="btn btn-soft" id="clearRouteBtn">Hapus Rute</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel recommendation-panel">
+          <div class="panel-head">
+            <h3>Ringkasan Rute</h3>
+            <span>hasil</span>
+          </div>
+          <div id="routeSummary" class="info-card">
+            Belum ada rute aktif. Pilih asal dan tujuan, lalu klik <b>Buat Rute</b>.
+          </div>
+        </section>
+
+        <section class="panel danger-panel">
+          <div class="panel-head">
+            <h3>Simulasi Laporan Warga</h3>
+            <span>demo</span>
+          </div>
+          <div class="form-stack">
+            <select id="reportType">
+              <option>Longsor kecil</option>
+              <option>Jalan tertutup</option>
+              <option>Retakan tanah</option>
+              <option>Pohon tumbang</option>
+            </select>
+            <select id="reportUrgency">
+              <option>Rendah</option>
+              <option>Sedang</option>
+              <option>Tinggi</option>
+            </select>
+            <textarea id="reportDesc" placeholder="Deskripsi singkat kondisi lapangan..."></textarea>
+            <div class="btn-grid two">
+              <button class="btn btn-danger" id="addReportBtn">Tambah di Tengah Peta</button>
+              <button class="btn btn-soft" id="exportReportBtn">Export CSV</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Informasi Objek</h3>
+            <span>atribut</span>
+          </div>
+          <div id="selectedInfo" class="info-card">Klik objek pada peta untuk melihat informasi atribut.</div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Legenda</h3>
+            <span>simbol</span>
+          </div>
+          <div class="legend-list">
+            <div><span class="legend-box low"></span>Gridcode rendah</div>
+            <div><span class="legend-box mid"></span>Gridcode sedang</div>
+            <div><span class="legend-box high"></span>Gridcode tinggi/sangat tinggi</div>
+            <div><span class="legend-dot shelter"></span>Titik kumpul</div>
+            <div><span class="legend-line route"></span>Jalur evakuasi</div>
+            <div><span class="legend-dot report"></span>Laporan warga</div>
+          </div>
+        </section>
+      </aside>
+
+      <main class="map-workspace">
+        <div class="map-topbar">
+          <div>
+            <h2>Peta Interaktif Evakuasi Longsor</h2>
+            <p id="dataStatus">Memuat data zona kerawanan dari GeoJSON...</p>
+          </div>
+          <div class="map-actions">
+            <button class="btn btn-soft" id="fitHazardBtn">Zoom Rawan</button>
+            <button class="btn btn-primary" id="fitStudyBtn">Zoom Studi</button>
+          </div>
+        </div>
+        <div class="map-card">
+          <div id="map"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
